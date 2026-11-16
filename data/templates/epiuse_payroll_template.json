@@ -1,0 +1,119 @@
+{
+  "template_name": "Epiuse Payroll Import Template",
+  "version": "1.0-prototype",
+  "note": "Synthetic template written for CEN4010. It is modelled on the shape of a payroll import layout, not copied from any Epiuse document.",
+  "fields": [
+    {
+      "name": "Employee ID",
+      "description": "The client's own unique identifier for the employee.",
+      "required": true,
+      "expected_format": "text",
+      "sensitivity": "none",
+      "aliases": ["emp id", "employee number", "personnel number", "emp no", "staff id", "pernr"]
+    },
+    {
+      "name": "Last Name",
+      "description": "Employee family name.",
+      "required": true,
+      "expected_format": "text",
+      "sensitivity": "none",
+      "aliases": ["surname", "emp surname", "family name", "last", "lname"]
+    },
+    {
+      "name": "First Name",
+      "description": "Employee given name.",
+      "required": true,
+      "expected_format": "text",
+      "sensitivity": "none",
+      "aliases": ["given name", "forename", "first", "fname", "christian name"]
+    },
+    {
+      "name": "Date of Birth",
+      "description": "Employee date of birth.",
+      "required": true,
+      "expected_format": "date (YYYY-MM-DD)",
+      "sensitivity": "none",
+      "aliases": ["dob", "birth date", "birthdate", "date born"]
+    },
+    {
+      "name": "Hire Date",
+      "description": "Date the employee started with the client.",
+      "required": true,
+      "expected_format": "date (YYYY-MM-DD)",
+      "sensitivity": "none",
+      "aliases": ["start date", "date hired", "employment start", "doj", "date of joining"]
+    },
+    {
+      "name": "Employment Status",
+      "description": "Active, terminated, or on leave.",
+      "required": true,
+      "expected_format": "one of: active, terminated, leave",
+      "sensitivity": "none",
+      "aliases": ["status", "emp status", "employment type", "active flag"]
+    },
+    {
+      "name": "Pay Group",
+      "description": "The payroll group the employee is paid in.",
+      "required": true,
+      "expected_format": "text",
+      "sensitivity": "none",
+      "aliases": ["payroll group", "pay cycle", "payroll area", "pay band"]
+    },
+    {
+      "name": "Annual Salary",
+      "description": "Gross annual salary in the client's currency.",
+      "required": true,
+      "expected_format": "decimal",
+      "sensitivity": "none",
+      "aliases": ["salary", "annual pay", "yearly salary", "base salary", "gross annual"]
+    },
+    {
+      "name": "Currency",
+      "description": "ISO currency code for the salary amount.",
+      "required": true,
+      "expected_format": "3-letter ISO code",
+      "sensitivity": "none",
+      "aliases": ["curr", "currency code", "pay currency"]
+    },
+    {
+      "name": "Cost Center",
+      "description": "Cost center the employee is charged to.",
+      "required": false,
+      "expected_format": "text",
+      "sensitivity": "none",
+      "aliases": ["cost centre", "cc", "department code", "dept code"]
+    },
+    {
+      "name": "Job Title",
+      "description": "Employee position title.",
+      "required": false,
+      "expected_format": "text",
+      "sensitivity": "none",
+      "aliases": ["position", "title", "role", "designation"]
+    },
+    {
+      "name": "Work Email",
+      "description": "Employee work email address.",
+      "required": false,
+      "expected_format": "email",
+      "sensitivity": "none",
+      "aliases": ["email", "e-mail", "company email", "work e mail"]
+    },
+    {
+      "name": "Bank Account Number",
+      "description": "Account the employee's net pay is deposited into.",
+      "required": true,
+      "expected_format": "digits",
+      "sensitivity": "bank_account",
+      "aliases": ["bank account", "bank acct", "account number", "acct no", "iban", "deposit account"]
+    },
+    {
+      "name": "National ID",
+      "description": "Government-issued identification number.",
+      "required": true,
+      "expected_format": "digits",
+      "sensitivity": "government_id",
+      "aliases": ["ssn", "social security number", "national insurance", "tax id", "government id", "id number"]
+    }
+  ]
+}
