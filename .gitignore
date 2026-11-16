@@ -1,0 +1,30 @@
+# The prototype's own working directory: stored client files, mappings, logs.
+# Never commit this. It is where real data would end up if anyone uploaded any.
+.workspace/
+*.workspace/
+
+# Released mappings written by `release --out`
+mapping*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environments
+.venv/
+venv/
+env/
+.env
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

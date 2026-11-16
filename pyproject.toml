@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "payroll-conversion-assistant"
+version = "1.0.0"
+description = "A bounded prototype that maps a legacy payroll export onto an import template, with human approval required before release."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Jenneysha Joseph", email = "jenneyshajos2024@fau.edu" }]
+keywords = ["payroll", "data-conversion", "human-in-the-loop", "cen4010"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Intended Audience :: Developers",
+  "Topic :: Office/Business :: Financial",
+]
+dependencies = ["openpyxl>=3.1,<4", "Flask>=3.0,<4"]
+
+[project.optional-dependencies]
+encryption = ["cryptography>=42.0"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+payroll-conversion = "payroll_conversion.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["payroll_conversion*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+addopts = "-q"
