@@ -1,0 +1,110 @@
+
+====================================================================
+  Payroll Conversion Assistant — end-to-end demonstration
+====================================================================
+  Signed in as jenneysha@epiuse.test
+  Workspace    .workspace
+  Template     Epiuse Payroll Import Template (14 fields)
+
+====================================================================
+  NORMAL PATH — a messy legacy export
+====================================================================
+
+  --- 1  Ingest (FR-01)
+      Accepted messy_legacy_export.csv: 18 columns, 35 rows.
+      File ID file-6a1ec26109a6, state 'uploaded'.
+
+  --- 2  What leaves the Document Store (NFR-01, NFR-07)
+      10 sample rows leave the store, out of 35.
+      'Bank Acct #' is bank_account, so it leaves as ********6070
+      'SSN' is government_id, so it leaves as *****6696
+
+  --- 3  Match (FR-02)
+      Employee ID            <- PERNR                  suggested
+      Last Name              <- Emp Surname            suggested
+      First Name             <- Given Name             suggested
+      Date of Birth          <- Birth Dt               suggested
+      Hire Date              <- Reference Date         suggested
+      Employment Status      <- Active Flag            suggested
+      Pay Group              <- Payroll Area           suggested
+      Annual Salary          <- Gross Annual           suggested
+      Currency               <- Curr                   suggested
+      Cost Center            <- Dept Code              suggested
+      Job Title              <- Designation            suggested
+      Work Email             <- (no match found)       suggested
+      Bank Account Number    <- Bank Acct #            suggested
+      National ID            <- SSN                    suggested
+      Every one of the 14 fields has a record. None can be used yet.
+
+  --- 4  What the AI suggester was actually given (NFR-07)
+      Destination: demo-echo-suggester
+      Columns sent: 18, rows per column: 10
+      Payload contains an unmasked account or ID number: False
+      The suggester's guess of a column that does not exist was dropped.
+
+  --- 5  The Gate before anyone approves (FR-04, NFR-08)
+      Blocked: Release blocked: no approval record exists for file-6a1ec26109a6. A data miner must approve the mapping first.
+
+  --- 6  Approving while matches are undecided (NFR-04)
+      Refused: 14 match(es) are still undecided: Employee ID, Last Name, First Name, Date of Birth, Hire Date, and 9 more. Decide every match before approving.
+
+  --- 7  A person decides every match (Component 5)
+      12 approved, 1 corrected, 1 rejected.
+      corrected 'Hire Date': 'Reference Date' replaced with 'Date of Joining'.
+      rejected 'Work Email': the matcher suggested nothing, and the only email column in this export is a manager contact, not the employee's.
+
+  --- 8  Approval recorded
+      Approved by jenneysha@epiuse.test at 2026-11-16T23:48:16+00:00.
+      13 approved, 1 rejected, 1 unmatched.
+
+  --- 9  The Gate after approval
+      Released 13 approved matches.
+      Traceable to source file sha256 14fd660740003c79...
+
+====================================================================
+  EXCEPTION PATHS
+====================================================================
+
+  --- E1  A PDF (FR-01)
+      Refused: PDF files are not accepted in this prototype. Only Excel (.xlsx) and CSV (.csv) are accepted. PDF ingestion is designed (FR-01) but deferred. Rejected: legacy_export.pdf
+
+  --- E2  A file with headers and no rows
+      Refused: headers_only.csv has headers but no data rows.
+
+  --- E3  A write with no signed-in user (NFR-02, NFR-04)
+      Refused: File ingestion requires a signed-in Epiuse user.
+
+  --- E4  An account column with a header that gives nothing away (NFR-01)
+      Field 1    plain   first value: E10300
+      Field 2    plain   first value: Tanaka
+      Field 3    plain   first value: Mateo
+      Field 7    hidden  first value: ********6758
+
+  --- E5  Editing the stored original (NFR-03)
+      Before: integrity check passes = True
+      The write got through the permission bits (running as a privileged user).
+      After:  integrity check passes = False
+      The hash no longer matches the record, so the change is detected and logged.
+
+  --- E6  The AI service going down mid-run
+      The suggester raised an error. The run finished anyway: 14/14 fields placed by name matching.
+
+====================================================================
+  WHAT THE RUN LEFT BEHIND
+====================================================================
+  Access log: 68 entries at .workspace/audit.log
+  Of those, 7 were refusals, blocks, or detected tampering:
+    2026-11-16T23:48:16+00:00  release_blocked        blocked
+    2026-11-16T23:48:16+00:00  approval_refused       refused
+    2026-11-16T23:48:16+00:00  ingest_refused         refused
+    2026-11-16T23:48:16+00:00  ingest_refused         refused
+    2026-11-16T23:48:16+00:00  ingest_refused         refused
+    2026-11-16T23:48:16+00:00  verify_integrity       tampered
+    2026-11-16T23:48:16+00:00  ai_suggester_failed    degraded
+
+  Outbound log: 2 entries at .workspace/outbound.log
+
+====================================================================
+  Demonstration complete.
+====================================================================
+
