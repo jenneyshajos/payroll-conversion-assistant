@@ -59,9 +59,7 @@ class EchoSuggester:
 
 
 def run_demo(pipeline: ConversionPipeline, user: str, auto_approve: bool = False) -> int:
-    workspace = pipeline.store.workspace
-    if workspace.exists():
-        shutil.rmtree(workspace)
+    workspace = _fresh_workspace(pipeline.store.workspace)
     suggester = EchoSuggester()
     pipeline = ConversionPipeline(workspace=workspace, suggester=suggester)
 
@@ -200,6 +198,29 @@ def run_demo(pipeline: ConversionPipeline, user: str, auto_approve: bool = False
 
 
 # ----------------------------------------------------------------- helpers
+
+
+def _fresh_workspace(preferred: Path) -> Path:
+    """Give the demonstration an empty workspace to run in.
+
+    The demo needs to start clean, but deleting the previous one is not always
+    allowed: the stored originals are marked read-only, and on some mounted or
+    managed folders deletion is blocked outright. Rather than failing on a
+    permissions error, fall back to a numbered sibling directory and say which
+    one is being used.
+    """
+    if not preferred.exists():
+        return preferred
+    try:
+        shutil.rmtree(preferred)
+        return preferred
+    except (PermissionError, OSError):
+        for suffix in range(2, 100):
+            candidate = preferred.with_name(f"{preferred.name}-{suffix}")
+            if not candidate.exists():
+                print(f"  Could not clear {preferred}; using {candidate} instead.")
+                return candidate
+        raise
 
 
 class _BrokenSuggester:

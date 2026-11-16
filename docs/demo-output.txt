@@ -12,7 +12,7 @@
 
   --- 1  Ingest (FR-01)
       Accepted messy_legacy_export.csv: 18 columns, 35 rows.
-      File ID file-6a1ec26109a6, state 'uploaded'.
+      File ID file-c651676e4fd7, state 'uploaded'.
 
   --- 2  What leaves the Document Store (NFR-01, NFR-07)
       10 sample rows leave the store, out of 35.
@@ -43,7 +43,7 @@
       The suggester's guess of a column that does not exist was dropped.
 
   --- 5  The Gate before anyone approves (FR-04, NFR-08)
-      Blocked: Release blocked: no approval record exists for file-6a1ec26109a6. A data miner must approve the mapping first.
+      Blocked: Release blocked: no approval record exists for file-c651676e4fd7. A data miner must approve the mapping first.
 
   --- 6  Approving while matches are undecided (NFR-04)
       Refused: 14 match(es) are still undecided: Employee ID, Last Name, First Name, Date of Birth, Hire Date, and 9 more. Decide every match before approving.
@@ -54,7 +54,7 @@
       rejected 'Work Email': the matcher suggested nothing, and the only email column in this export is a manager contact, not the employee's.
 
   --- 8  Approval recorded
-      Approved by jenneysha@epiuse.test at 2026-11-16T23:48:16+00:00.
+      Approved by jenneysha@epiuse.test at 2026-11-16T23:58:24+00:00.
       13 approved, 1 rejected, 1 unmatched.
 
   --- 9  The Gate after approval
@@ -94,13 +94,13 @@
 ====================================================================
   Access log: 68 entries at .workspace/audit.log
   Of those, 7 were refusals, blocks, or detected tampering:
-    2026-11-16T23:48:16+00:00  release_blocked        blocked
-    2026-11-16T23:48:16+00:00  approval_refused       refused
-    2026-11-16T23:48:16+00:00  ingest_refused         refused
-    2026-11-16T23:48:16+00:00  ingest_refused         refused
-    2026-11-16T23:48:16+00:00  ingest_refused         refused
-    2026-11-16T23:48:16+00:00  verify_integrity       tampered
-    2026-11-16T23:48:16+00:00  ai_suggester_failed    degraded
+    2026-11-16T23:58:24+00:00  release_blocked        blocked
+    2026-11-16T23:58:24+00:00  approval_refused       refused
+    2026-11-16T23:58:24+00:00  ingest_refused         refused
+    2026-11-16T23:58:24+00:00  ingest_refused         refused
+    2026-11-16T23:58:24+00:00  ingest_refused         refused
+    2026-11-16T23:58:24+00:00  verify_integrity       tampered
+    2026-11-16T23:58:24+00:00  ai_suggester_failed    degraded
 
   Outbound log: 2 entries at .workspace/outbound.log
 
