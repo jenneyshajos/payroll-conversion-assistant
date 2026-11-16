@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Review — {{ record.original_name }}{% endblock %}
+{% block body %}
+
+<div class="panel">
+  <h2>{{ record.original_name }}</h2>
+  <p class="sub">
+    {{ record.row_count }} rows · {{ record.columns|length }} client columns ·
+    uploaded by {{ record.uploaded_by }} on {{ record.uploaded_at }} ·
+    <span class="mono">{{ record.file_id }}</span>
+  </p>
+  <p class="sub">
+    {{ counts.approved }} approved · {{ counts.rejected }} rejected ·
+    {{ counts.suggested }} undecided · {{ counts.unmatched }} with no match found,
+    out of {{ counts.total }} template fields.
+  </p>
+
+  <div class="actions">
+    <form method="post" action="{{ url_for('approve', file_id=record.file_id) }}">
+      <button class="primary" {% if not can_approve or not current_user %}disabled{% endif %}>
+        Approve this mapping
+      </button>
+    </form>
+    <form method="post" action="{{ url_for('release', file_id=record.file_id) }}">
+      <button>Release to the next step</button>
+    </form>
+    {% if not can_approve %}
+      <span class="muted">
+        {{ counts.suggested }} match{{ '' if counts.suggested == 1 else 'es' }} still undecided.
+        Approval stays disabled until every one has a decision.
+      </span>
+    {% elif approval %}
+      <span class="muted">Approved by {{ approval.approver }} on {{ approval.approved_at }}.</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Suggested mapping</h2>
+  <p class="sub">
+    Each row is one template field. The sample values come from the Document Store with
+    bank and ID numbers already hidden, so reviewing a match never means looking at an
+    account number in full.
+  </p>
+
+  <table>
+    <tr><th style="width:22%">Template field</th><th style="width:30%">Client column</th>
+        <th style="width:26%">Sample</th><th>Decision</th></tr>
+    {% for match in matches %}
+    <tr id="match-{{ match.match_id }}">
+      <td>
+        <strong>{{ match.target_field }}</strong>
+        {% set field = fields.get(match.target_field) %}
+        {% if field %}
+          <div class="reason">
+            {{ field.expected_format }}{% if field.required %} · required{% endif %}
+          </div>
+        {% endif %}
+      </td>
+      <td>
+        {% if match.source_column %}
+          <span class="mono">{{ match.source_column }}</span>
+          {% if match.confidence %}<span class="muted"> · {{ '%.0f'|format(match.confidence * 100) }}%</span>{% endif %}
+        {% else %}
+          <span class="muted">no match found</span>
+        {% endif %}
+        <div class="reason">{{ match.reason }}</div>
+      </td>
+      <td class="sample">
+        {% if match.source_column and samples.get(match.source_column) %}
+          {% for value in samples[match.source_column][:4] %}
+            {% if value %}{{ value }}<br>{% endif %}
+          {% endfor %}
+        {% else %}
+          <span class="muted">—</span>
+        {% endif %}
+      </td>
+      <td>
+        <span class="pill {{ match.status.value }}">{{ match.status.value }}</span>
+        {% if match.changed_by %}
+          <div class="reason">{{ match.changed_by }}<br>{{ match.changed_at }}</div>
+        {% endif %}
+
+        {% if match.status.value == 'suggested' %}
+        <div class="actions" style="margin-top:8px">
+          <form method="post" action="{{ url_for('decide', file_id=record.file_id, match_id=match.match_id) }}">
+            <input type="hidden" name="action" value="approve">
+            <button {% if not current_user or not match.source_column %}disabled{% endif %}>Approve</button>
+          </form>
+          <form method="post" action="{{ url_for('decide', file_id=record.file_id, match_id=match.match_id) }}">
+            <input type="hidden" name="action" value="reject">
+            <button class="danger" {% if not current_user %}disabled{% endif %}>Reject</button>
+          </form>
+        </div>
+        <form method="post" action="{{ url_for('decide', file_id=record.file_id, match_id=match.match_id) }}"
+              class="actions" style="margin-top:6px">
+          <input type="hidden" name="action" value="correct">
+          <select name="source_column">
+            <option value="">Use a different column…</option>
+            {% for header in headers %}
+              <option value="{{ header }}">{{ header }}</option>
+            {% endfor %}
+          </select>
+          <button {% if not current_user %}disabled{% endif %}>Correct</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% endblock %}

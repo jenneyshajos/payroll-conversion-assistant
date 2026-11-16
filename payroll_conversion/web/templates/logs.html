@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Logs{% endblock %}
+{% block body %}
+
+<div class="panel">
+  <h2>Access log</h2>
+  <p class="sub">
+    Every read, write, refusal, and block, newest first. This is the record NFR-02 asks
+    for, and it is where the project lead would look for blocked release attempts.
+  </p>
+  <table>
+    <tr><th>When</th><th>Action</th><th>Who</th><th>File</th><th>Outcome</th><th>Detail</th></tr>
+    {% for entry in audit %}
+    <tr>
+      <td class="mono">{{ entry.at }}</td>
+      <td>{{ entry.action }}</td>
+      <td>{{ entry.actor }}</td>
+      <td class="mono">{{ entry.file_id or '—' }}</td>
+      <td>
+        <span class="pill {{ 'approved' if entry.outcome == 'ok' else 'rejected' }}">
+          {{ entry.outcome }}
+        </span>
+      </td>
+      <td class="reason">{{ entry.detail or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="panel">
+  <h2>Outbound log</h2>
+  <p class="sub">
+    Everything sent to an external AI service, recorded exactly as it was sent. NFR-07
+    says only hidden headers and ten sample rows may leave; this log is how that claim
+    is checked rather than asserted.
+  </p>
+  {% if not outbound %}
+    <p class="sub">Nothing has been sent to an external service in this workspace.</p>
+  {% else %}
+  <table>
+    <tr><th>When</th><th>File</th><th>Destination</th><th>Columns</th><th>Rows per column</th></tr>
+    {% for entry in outbound %}
+    <tr>
+      <td class="mono">{{ entry.at }}</td>
+      <td class="mono">{{ entry.file_id }}</td>
+      <td>{{ entry.destination }}</td>
+      <td>{{ entry.payload.columns|length }}</td>
+      <td>{{ entry.payload.columns[0].sample|length if entry.payload.columns else 0 }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+
+{% endblock %}

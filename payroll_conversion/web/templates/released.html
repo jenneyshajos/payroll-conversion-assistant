@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Released mapping{% endblock %}
+{% block body %}
+
+<div class="panel">
+  <h2>Approved mapping released</h2>
+  <p class="sub">
+    This is what the Gate hands to the next step. In the full design that step is
+    Validation and Export (components 7 to 9), which are designed but not built.
+  </p>
+  <table>
+    <tr><th>Source file</th><td>{{ released.original_name }}</td></tr>
+    <tr><th>Client project</th><td>{{ released.client_project }}</td></tr>
+    <tr><th>Source SHA-256</th><td class="mono">{{ released.source_sha256 }}</td></tr>
+    <tr><th>Approved by</th><td>{{ released.approved_by }} on {{ released.approved_at }}</td></tr>
+    <tr><th>Released at</th><td>{{ released.released_at }}</td></tr>
+  </table>
+</div>
+
+<div class="panel">
+  <h3>{{ released.matches|length }} approved matches</h3>
+  <table>
+    <tr><th>Template field</th><th>Client column</th><th>Decided by</th><th>Why</th></tr>
+    {% for match in released.matches %}
+    <tr>
+      <td><strong>{{ match.target_field }}</strong></td>
+      <td class="mono">{{ match.source_column or '—' }}</td>
+      <td>{{ match.changed_by }}<div class="reason">{{ match.changed_at }}</div></td>
+      <td class="reason">{{ match.reason }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<p><a class="btn" href="{{ url_for('index') }}">Back to files</a></p>
+
+{% endblock %}

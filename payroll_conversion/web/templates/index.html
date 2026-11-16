@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block body %}
+
+<div class="banner">
+  Prototype. Use synthetic files only. Never upload a real client export, and never
+  upload personal or confidential data.
+</div>
+
+<div class="panel">
+  <h2>Upload a client file</h2>
+  <p class="sub">
+    Excel (.xlsx) and CSV (.csv) are accepted. PDF is designed but not built, and is refused
+    with a message saying why. Target template: <strong>{{ template_name }}</strong>.
+  </p>
+  <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="actions">
+    <input type="file" name="file" accept=".csv,.xlsx,.pdf" required>
+    <input type="text" class="field" name="project" placeholder="Client project code" value="DEMO-CLIENT-01">
+    <button class="primary" {% if not current_user %}disabled{% endif %}>Upload and match</button>
+    {% if not current_user %}<span class="muted">Sign in first — nothing is written anonymously.</span>{% endif %}
+  </form>
+</div>
+
+<div class="panel">
+  <h2>Files in this workspace</h2>
+  {% if not rows %}
+    <p class="sub">Nothing ingested yet.</p>
+  {% else %}
+  <table>
+    <tr>
+      <th>File</th><th>Type</th><th>Rows</th><th>State</th>
+      <th>Decided</th><th>Approval</th><th></th>
+    </tr>
+    {% for row in rows %}
+    <tr>
+      <td>
+        {{ row.record.original_name }}
+        <div class="reason mono">{{ row.record.file_id }} · {{ row.record.client_project }}</div>
+      </td>
+      <td>{{ row.record.file_type }}</td>
+      <td>{{ row.record.row_count }}</td>
+      <td><span class="pill hidden">{{ row.record.state.value }}</span></td>
+      <td>
+        {{ row.counts.approved }} approved · {{ row.counts.rejected }} rejected
+        {% if row.counts.suggested %}
+          <div class="reason">{{ row.counts.suggested }} still undecided</div>
+        {% endif %}
+      </td>
+      <td>
+        {% if row.approval %}
+          <span class="pill approved">recorded</span>
+          <div class="reason">{{ row.approval.approver }}<br>{{ row.approval.approved_at }}</div>
+        {% else %}
+          <span class="pill suggested">none</span>
+        {% endif %}
+      </td>
+      <td><a class="btn" href="{{ url_for('review', file_id=row.record.file_id) }}">Review</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+
+{% endblock %}
