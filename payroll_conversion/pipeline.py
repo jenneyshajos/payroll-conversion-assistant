@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from .approval import ApprovalGate
+from .ai_suggester import suggester_from_environment
 from .document_store import DocumentStore
 from .ingestion import FileIngestion
 from .mapping_store import MappingStore
@@ -39,7 +40,10 @@ class ConversionPipeline:
         self.store = DocumentStore(workspace)
         self.ingestion = FileIngestion(self.store)
         self.mappings = MappingStore(self.store)
-        self.matcher = ColumnMatchingService(self.store, suggester=suggester)
+        self.matcher = ColumnMatchingService(
+            self.store,
+            suggester=suggester if suggester is not None else suggester_from_environment(),
+        )
         self.gate = ApprovalGate(self.store, self.mappings)
         self.template_path = template_path
         self.fields: List[TemplateField] = load_template(template_path)

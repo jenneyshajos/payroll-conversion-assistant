@@ -1,14 +1,9 @@
 # Payroll Conversion Assistant
 
-A bounded prototype of an AI-assisted tool that maps a client's legacy payroll
-export onto a payroll import template, and that cannot release a mapping until a
-person has approved it.
+A prototype that helps a person match columns in an old payroll file to a new
+payroll template. A person reviews every match before the system releases it.
 
-Built for CEN 4010, Principles of Software Engineering, as the final project
-continuing Assignment 1 (problem briefing and requirements) and Assignment 2
-(architecture and solution design).
-
-[![tests](https://img.shields.io/badge/tests-91%20passing-brightgreen)](#running-the-tests)
+[![tests](https://img.shields.io/badge/tests-96%20passing-brightgreen)](#running-the-tests)
 [![python](https://img.shields.io/badge/python-3.10%2B-blue)](#prerequisites)
 [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
@@ -16,88 +11,52 @@ continuing Assignment 1 (problem briefing and requirements) and Assignment 2
 
 ## The problem
 
-Epiuse implements payroll software for client organizations. Every
-implementation includes a data conversion phase that takes about eight weeks,
-and four to six of those weeks are one person rearranging the client's legacy
-export by hand so it fits the import template. The client's old system exports
-in whatever layout that system used, which is almost never the layout the new
-one needs.
+Epiuse helps organizations move to new payroll software. This can take about
+eight weeks. For four to six weeks, a data miner may need to rearrange the
+client's old payroll file so it fits the new system's template.
 
-The cost is not only time. If a column is matched to the wrong field, people get
-paid incorrectly, and a migration that cannot be completed puts the client
-relationship at risk.
+A wrong match could affect someone's pay. A slow or incomplete migration can
+also delay the project.
 
 The problem was described by Briana DiMascio, a consultant at Epiuse who works
-on client implementation projects. Section 2.1 of the Solution Design Report
-has her account of it.
+on client implementation projects.
 
 ## What this prototype does
 
-It takes the slowest, most repetitive part of that phase — working out which
-client column belongs in which template field — and does it in seconds, then
-hands the result to a data miner to check.
+The prototype suggests which old-file columns match the new template's fields.
+A data miner reviews each suggestion and makes the final decision.
 
 ```
-  Client file (.xlsx / .csv)
-          │
-          ▼
-  ┌───────────────────┐
-  │ 1 File Ingestion  │  type check, file ID, headers, row count
-  └─────────┬─────────┘
-            ▼
-  ┌───────────────────┐
-  │ 2 Document Store  │  original kept read-only; bank and ID numbers
-  │                   │  hidden before anything leaves
-  └─────────┬─────────┘
-            │  masked headers + 10 masked rows   (nothing else ever leaves)
-            ▼
-  ┌───────────────────┐        ┌──────────────────────┐
-  │ 3 Column Matching │ ─ ─ ─> │ external AI service  │  optional
-  │   Service         │ <─ ─ ─ │ (masked sample only) │  times out at 30s
-  └─────────┬─────────┘        └──────────────────────┘
-            ▼  one suggestion per template field, all "suggested"
-  ┌───────────────────┐
-  │ 4 Mapping Store   │  status moves only suggested → approved / rejected
-  └─────────┬─────────┘
-            ▼
-  ┌───────────────────┐
-  │ 5 Human Review    │  a data miner approves, corrects, or rejects
-  │   Workbench       │  each match. CLI and browser.
-  └─────────┬─────────┘
-            ▼
-  ┌───────────────────┐
-  │ 6 Approval Log    │  records who approved and when.
-  │   and Gate        │  NO approval record → NO release. No override.
-  └─────────┬─────────┘
-            ▼
-     Approved mapping ──> components 7–9 (Validation, Export,
-                          Implementation Team Review): designed, not built
+  1. Upload an Excel or CSV file. The system records its columns and row count.
+  2. The system suggests a match for each template field.
+     Optional AI suggestions require an API key and internet access.
+  3. A data miner reviews, corrects, approves, or rejects each suggestion.
+  4. The system releases the approved matches only after the person approves
+     the complete review.
 ```
 
-The prototype never loads anything into a payroll system, and never decides
-anything on its own. It prepares; people decide.
+The system does not convert payroll rows or load data into payroll software.
+It prepares a mapping; people make the decisions.
 
 ## What it does not do
 
 Scope is bounded on purpose. See [docs/scope.md](docs/scope.md) for the full
 list and the reasoning.
 
-| Not built | Why |
+| Not included | Why |
 |---|---|
-| PDF ingestion (part of FR-01) | Excel and CSV cover the common case; PDF extraction is a separate problem |
-| Validation of converted rows (FR-03) | Depends on an approved mapping, which is what this prototype produces |
-| Flagged-row review (FR-05) | Follows validation |
-| Export of the converted file (FR-06) | Follows validation |
-| Implementation team review and client sign-off (FR-07) | Follows export |
-| Response-time target (NFR-06) | Belongs to export, which is not built |
-| Real authentication and at-rest encryption | Prototype runs locally on synthetic files; see [Known limitations](#known-limitations) |
+| PDF files | The prototype only reads Excel and CSV files. |
+| Checking and correcting payroll rows | The prototype stops after people approve the column matches. |
+| Creating an import file or loading payroll data | These are planned for a later version. |
+| Team review and client sign-off | These happen after conversion, which is not included. |
+| Real sign-in or data encryption | These protections are not implemented. See [Known limitations](#known-limitations). |
 
 ## Quick start
 
 ### Prerequisites
 
 - Python 3.10 or newer
-- No network access needed at run time
+- No internet access needed unless you turn on optional AI suggestions
 
 ### Setup
 
@@ -118,10 +77,9 @@ pip install -r requirements.txt
 python -m payroll_conversion --user you@epiuse.com demo
 ```
 
-This runs the normal path on a messy synthetic export, then walks six exception
-paths: a PDF, a file with no rows, a write with nobody signed in, an account
-column with a header that gives nothing away, an edit to the stored original,
-and the AI service going down mid-run. The transcript it produces is saved in
+This runs the usual review on a sample file, then shows six error cases,
+including an unsupported PDF, missing data, and an unavailable AI service. The
+sample transcript is in
 [docs/demo-output.txt](docs/demo-output.txt).
 
 ### Use it a step at a time
@@ -134,10 +92,10 @@ python -m payroll_conversion --user you@epiuse.com approve <file-id>
 python -m payroll_conversion --user you@epiuse.com release <file-id> --out mapping.json
 ```
 
-`review` walks the matches one at a time and asks for a decision on each:
-approve as suggested, correct the column, or reject.
+`review` shows the suggestions one at a time. For each, the reviewer can accept
+the suggestion, choose a different column, or reject it.
 
-`--user` and `--workspace` are global flags, so they go before the command:
+Put `--user` and `--workspace` before the command:
 `python -m payroll_conversion --workspace /tmp/demo --user you@epiuse.com status`.
 
 ### Use the browser workbench
@@ -146,25 +104,40 @@ approve as suggested, correct the column, or reject.
 python -m payroll_conversion.web.app
 ```
 
-Then open <http://127.0.0.1:5000>. Sign in with any email, upload a file from
-`data/samples/`, and review the suggestions.
+Then open <http://127.0.0.1:5000>. Enter any email address to use the demo,
+upload a file from `data/samples/`, and review the suggestions. This is not a
+real sign-in; the app does not verify your identity.
 
 ![The review screen](docs/images/02-review.png)
 
-The sample values come from the Document Store with bank and ID numbers already
-hidden, so reviewing a match never means looking at an account number in full.
-The approve button stays unavailable while any match is undecided, and the
-count of what is left is shown beside it.
+The review screen shows a small sample of the file. Values identified as bank
+account or government ID numbers are masked. The approve button stays disabled
+until every suggestion has a decision.
 
 ## Configuration
 
 | Variable | Default | What it does |
 |---|---|---|
-| `PCA_STORE_KEY` | unset | At-rest encryption key. Encryption is applied only when this is set *and* `cryptography` is installed. |
-| `PCA_SECRET_KEY` | random per run | Signs the session cookie that remembers the reviewer's name. |
+| `PCA_AI_API_KEY` | unset | Turns on optional AI suggestions. Without it, matching stays local. |
+| `PCA_AI_BASE_URL` | `https://api.openai.com/v1` | HTTPS address of the AI service. |
+| `PCA_AI_MODEL` | `gpt-4o-mini` | Name of the AI model to use. |
+| `PCA_SECRET_KEY` | random each run | Protects the browser session cookie. It does not verify a user's identity. |
+| `PCA_STORE_KEY` | unset | **Does not currently encrypt files. Do not rely on this setting for protection.** |
 
 `--workspace` chooses where stored files, mappings, and logs live. It defaults
 to `.workspace/` in the current directory, which is git-ignored.
+
+To turn on AI suggestions, set `PCA_AI_API_KEY` before starting the app. You may
+also choose another compatible service with `PCA_AI_BASE_URL` and
+`PCA_AI_MODEL`.
+
+The AI service receives template field names, column headers, sensitivity
+labels, and up to 10 sample values per column. Identified bank-account and
+government-ID values are masked; other values, such as names or salaries, may
+be sent as written. The full file and API key are not sent. Requests are logged.
+AI suggestions are never approved automatically; a person must review them.
+Use synthetic files only unless the service has been explicitly approved for
+the data you plan to send.
 
 ## Running the tests
 
@@ -172,31 +145,26 @@ to `.workspace/` in the current directory, which is git-ignored.
 pytest
 ```
 
-91 tests, organized by the implementation steps in Section 8.1 of the Solution
-Design Report, so a test failure names the control it broke:
+The latest checked run passed all 96 tests. The checks cover:
 
-| File | Step | Proves |
+| Test file | What it checks |
 |---|---|---|
-| `test_step1_ingestion.py` | 1 | FR-01: a PDF is refused with a reason; accepted files report columns and rows that match the original |
-| `test_step2_integrity.py` | 2 | NFR-03: the stored original is unchanged after a whole review, and tampering is detected |
-| `test_step3_masking.py` | 3 | NFR-01: only the last four digits leave, including from a column whose header gives nothing away |
-| `test_step4_matching.py` | 4 | FR-02: every template field gets a record; unmatched ones say "no match found" |
-| `test_step5_workbench.py` | 5 | NFR-04: approval is refused while anything is undecided; every status change names a person |
-| `test_step6_gate.py` | 6 | FR-04, NFR-08: release is blocked every time without an approval record, and the Gate has no override |
-| `test_step7_outbound.py` | 7 | NFR-07: only masked headers and ten rows reach an external service |
-| `test_web_workbench.py` | 5 | the same rules are reachable through the browser screens |
-
-The controls are tested before the features, in the order the design says to
-build them. Steps 6, 5, and 4 are the important ones: if the Gate test passes,
-nothing can leave without a person's approval.
+| `test_step1_ingestion.py` | Accepts Excel and CSV; clearly refuses unsupported files. |
+| `test_step2_integrity.py` | Checks whether the stored original file has changed. |
+| `test_step3_masking.py` | Checks masking of likely bank-account and ID values. |
+| `test_step4_matching.py` | Checks that every template field gets a suggestion or a “no match found” result. |
+| `test_step5_workbench.py` | Checks that every suggestion needs a person's decision. |
+| `test_step6_gate.py` | Checks that a mapping cannot be released before approval. |
+| `test_step7_outbound.py` | Checks the sample recorded for an external service. |
+| `test_ai_suggester.py` | Checks optional AI requests and fallback behavior using a test response, not a live service. |
+| `test_web_workbench.py` | Checks the browser review screens. |
 
 ## Sample data
 
-Everything in `data/samples/` is synthetic and generated by
-`scripts/make_samples.py`. No client file, no real employee, and no real
-account number appears anywhere in this repository.
+All files in `data/samples/` are made-up examples. They contain no real client
+or employee data. The account and ID numbers are fake.
 
-| File | What it is for |
+| Sample file | What it shows |
 |---|---|
 | `clean_payroll.xlsx` | 40 rows, every column already named like a template field |
 | `messy_legacy_export.csv` | 35 rows, 18 columns: odd headers, three columns the template has no home for, two misleading names, fake bank and ID numbers |
@@ -206,28 +174,14 @@ account number appears anywhere in this repository.
 
 **Do not upload a real client export to this prototype.**
 
-## Project layout
+## Project files
 
 ```
-payroll_conversion/
-  models.py          data structures, states, and the errors raised on purpose
-  masking.py         the hiding rule for bank and ID numbers (NFR-01)
-  readers.py         Excel and CSV readers; PDF refused by name (FR-01)
-  audit.py           access log (NFR-02) and outbound log (NFR-07)
-  ingestion.py       Component 1
-  document_store.py  Component 2
-  matcher.py         Component 3
-  mapping_store.py   Component 4
-  cli.py             Component 5, terminal
-  web/               Component 5, browser
-  approval.py        Component 6
-  pipeline.py        the wiring the CLI and the web app share
-  demo.py            the runnable demonstration
-tests/               one file per implementation step
-data/samples/        synthetic client files
-data/templates/      the import template definition
-docs/                scope, limitations, validation evidence, AI assistance
-scripts/             regenerates the sample files
+payroll_conversion/   The application
+tests/                Automated checks
+data/samples/         Made-up payroll examples
+data/templates/       The payroll fields used for matching
+docs/                 Project scope, test evidence, and limitations
 ```
 
 ## Known limitations
@@ -235,37 +189,29 @@ scripts/             regenerates the sample files
 These are real, and they are the reason this is a prototype rather than
 something to put in front of a client.
 
-- **Sign-in is a name field, not authentication.** The prototype records who did
-  what, which is what the traceability requirements ask for, but it does not
-  verify that the person is who they say they are. A deployed version needs real
-  identity and project-level access control (NFR-02).
-- **At-rest encryption is off unless configured.** Files are stored with
-  owner-only permissions. Encryption applies only when `PCA_STORE_KEY` is set.
-- **The matcher reads names, not meaning.** It compares column headers against
-  the template's field names and known aliases. It cannot tell that "Reference
-  Date" is not a hire date; only a person who knows the client's old system can.
-  That is why every match needs a decision.
-- **Permission bits do not stop a privileged process.** The stored original is
-  marked read-only, but a process running as root can still write to it. The
-  SHA-256 check is what actually detects a change, and it detects it after the
-  fact rather than preventing it.
-- **No external AI service is wired up by default.** The matcher runs on name
-  matching. The AI path is built and tested with a recording stand-in that
-  proves only masked headers and ten rows would leave, but no vendor is
-  configured and none has been approved.
-- **Quality targets are unmeasured.** NFR-05 (a 100-column file reviewed in
-  under 30 minutes) and NFR-06 (conversion under 10 minutes) are not tested
-  here. NFR-06 belongs to export, which is not built.
+- **The demo sign-in does not check identity.** Anyone can enter a name or email.
+- **Files are not encrypted.** The app limits file permissions, but this is not
+  a substitute for encryption. `PCA_STORE_KEY` does not encrypt files.
+- **A match can be wrong.** The local matcher compares names, not what the data
+  means. Optional AI may also make mistakes. A person must check every match.
+- **The original file can still be changed by a privileged user.** The system
+  can detect a change later by comparing its saved hash.
+- **External AI can receive sensitive sample data.** Bank-account and ID values
+  identified by the masking rules are hidden; other values may be sent. The AI
+  connection has not been tested with a live service.
+- **Performance has not been measured.** The project has not tested the
+  100-column review goal or the 10-minute conversion goal. Conversion is not
+  part of this prototype.
 
 Full detail in [docs/limitations.md](docs/limitations.md).
 
 ## Documentation
 
-- [docs/scope.md](docs/scope.md) — what is built, what is designed, and why
-- [docs/validation-evidence.md](docs/validation-evidence.md) — the evidence for each step
-- [docs/limitations.md](docs/limitations.md) — the limitations above, in full
-- [docs/ai-assistance.md](docs/ai-assistance.md) — where AI helped, what was rejected, what was verified
-- [docs/demo-output.txt](docs/demo-output.txt) — the demonstration transcript
+- [docs/scope.md](docs/scope.md) — what the prototype does and does not do
+- [docs/validation-evidence.md](docs/validation-evidence.md) — what the tests checked
+- [docs/limitations.md](docs/limitations.md) — known risks and limits
+- [docs/ai-assistance.md](docs/ai-assistance.md) — how AI helped with the project
+- [docs/demo-output.txt](docs/demo-output.txt) — a sample demonstration transcript
 
 ## Contributing
 

@@ -1,114 +1,88 @@
 # Known limitations
 
-Written so a reviewer can tell what is actually true about this prototype
-without running it. Each item says what the limitation is, why it is there, and
-what a deployed version would need instead.
+This prototype demonstrates payroll-column matching and review. It is not ready
+for real client data. The main limits are listed below.
 
 ## Security and identity
 
-**Sign-in is a name field, not authentication.**
-Every write requires a user, and the name is recorded on every status change,
-approval, and log entry. But nothing verifies that the person is who they say
-they are — anyone with access to the machine can type any name. That is enough
-for the traceability requirements to be demonstrated and not enough for NFR-02
-to be met. A deployed version needs real identity, and project-level access
-control hung off it so that only people assigned to a client's project can open
-that client's files.
+**Sign-in does not verify who someone is.**
+The app asks for a name or email and records it with actions. Anyone can enter
+any name. A real system would need verified user accounts and rules limiting
+each person to their assigned client projects.
 
-**At-rest encryption is off unless configured.**
-Stored files get owner-only permissions. Encryption applies only when
-`PCA_STORE_KEY` is set and `cryptography` is installed. The reason it is
-optional rather than required is that a prototype which refuses to start
-without a key is a prototype nobody runs; the reason it is in the code at all
-is that leaving it out entirely would misrepresent what the design calls for.
+**Files are not encrypted.**
+Files are stored with restricted file permissions, but the current code does
+not encrypt them. Setting `PCA_STORE_KEY` does not turn on encryption. Do not
+rely on this prototype to protect real payroll data.
 
-**There is no transport security.**
-The browser workbench binds to `127.0.0.1` over plain HTTP. It is not meant to
-be exposed on a network, and there is nothing in it that would make that safe.
+**The browser app is not protected for network use.**
+It runs on the same computer at `127.0.0.1` using plain HTTP. Do not expose it
+to other computers or the internet. Optional AI requests use HTTPS, but that
+does not protect files stored on the computer.
 
-**Permission bits do not stop a privileged process.**
-The stored original is marked read-only. A process running as root writes to it
-anyway. The SHA-256 integrity check catches the change afterward and logs it,
-which means the guarantee is detection rather than prevention. The
-demonstration shows this happening rather than claiming otherwise.
+**A privileged user can change the stored original.**
+The file is marked read-only for ordinary use, but a privileged process can
+still change it. The system can detect a change later by comparing a SHA-256
+hash. This detects tampering; it does not prevent it.
 
 ## The matcher
 
-**It reads names, not meaning.**
-Column headers are compared against the template's field names and a list of
-known aliases, with a similarity score as the fallback. It has no idea what a
-payroll field means. On the sample messy export it matched Hire Date to
-"Reference Date" when "Date of Joining" was the right column — a plausible
-wrong answer, which is the most dangerous kind, because a plausible wrong match
-is the one most likely to be approved without looking.
+**A suggested match can be wrong.**
+The local matcher compares column names with template names and known
+alternatives. It does not understand what the values mean. For example, it
+matched "Reference Date" to "Hire Date" in a sample file, even though "Date of
+Joining" was the correct column. A person must check every suggestion.
 
-This is why every match needs a person's decision, and why the threshold is set
-high enough that the matcher leaves a field unmatched rather than guessing at
-it. A blank costs a data miner a minute. A wrong match approved by habit costs
-somebody their paycheck.
+**The alternatives list is limited.**
+The local matcher uses a hand-written list of common column names. A client's
+file may use names the list does not include.
 
-**The alias list is hand-written.**
-It covers the shorthand that showed up in the synthetic files and a handful of
-real-world conventions. A legacy system nobody anticipated will use headers
-that are not on it. The fallback similarity score catches some of those and
-nothing catches the rest.
+**Optional AI has not been tested with a real service.**
+Without `PCA_AI_API_KEY`, matching stays on the computer. With a key, the app
+sends template field names, column headers, sensitivity labels, and up to 10
+sample values per column to an OpenAI-compatible service. Values identified as
+bank-account or government-ID numbers are masked; other values may be sent as
+written. The request is recorded in the outbound log. The tests use a mock
+service, so they do not show whether a real AI model improves matches. Do not
+send real payroll data unless the service has been approved for that data.
 
-**No external AI service is wired up.**
-The AI path is built, tested, and logged, but there is no vendor configured and
-none has been approved. The tests use a recording stand-in that proves only
-masked headers and ten rows would leave. Whether a real service would suggest
-*better* matches than name matching is untested.
-
-**It was tested on files written by the same person who wrote it.**
-The synthetic samples are deliberately awkward, but they are awkward in ways
-their author thought of. Real client exports will be stranger.
+**The examples are synthetic.**
+The sample files were made for this project. Real client files may have
+different layouts and harder-to-match column names.
 
 ## Scope
 
-**Only six of nine components exist.**
-Validation, Export, and Implementation Team Review are designed and not built,
-so FR-03, FR-05, FR-06, and FR-07 are not demonstrated. The prototype ends at
-an approved mapping. [docs/scope.md](scope.md) explains the split.
+**The prototype stops after people approve the column matches.**
+It does not check payroll rows, create an import file, or support team review.
+See [docs/scope.md](scope.md) for what is and is not included.
 
-**PDF is refused, not read.**
-FR-01 names PDF alongside Excel and CSV. PDF is refused by name with a message
-that says so. Extracting a table from a PDF needs layout analysis, and a
-misread table in a payroll file is worse than a refused file.
+**PDF files are not supported.**
+The app clearly refuses PDFs. Reading tables in PDFs is a separate task, and a
+misread payroll table could cause errors.
 
-**A match is one column to one field.**
-Nothing in the prototype handles a template field that needs two client columns
-combined, or one client column split across two fields. Both happen in real
-conversions, and neither is in the design.
+**Each match connects one source column to one template field.**
+The app cannot combine two source columns into one field or split one source
+column across two fields.
 
-**A decision is final for the run.**
-Once a match is approved or rejected it cannot be changed, because re-deciding
-would discard the record of what the reviewer said first. In practice a
-reviewer who changes their mind has to start the file again, which is fine for
-fourteen fields and would not be for a hundred.
+**A decision cannot be changed after it is made.**
+If a reviewer changes their mind, they must start again with the file.
 
 ## Performance and quality attributes
 
-**NFR-05 is unmeasured.**
-The claim is that a data miner can review a 100-column file in under 30 minutes
-without reading a manual. The workbench was built with that in mind — one row
-per field, the reason and the masked sample side by side — but the number needs
-a person, a file, and a clock, and none of that has happened.
+**The review-time goal has not been tested.**
+The goal is to review a 100-column file in under 30 minutes without a manual.
+No timed review has been done.
 
-**NFR-06 is not applicable yet.**
-The under-10-minutes target belongs to Export, which is not built. The matching
-step on a 35-row, 18-column file takes well under a second, which says nothing
-useful about a real file.
+**The conversion-time goal does not apply yet.**
+The goal is to convert a file in under 10 minutes, but file conversion is not
+part of this prototype.
 
-**Nothing has been tested at realistic scale.**
-The largest sample has 40 rows. Row count barely matters to this prototype,
-since only ten rows ever leave the store and matching works on headers — but
-that is an argument, not a measurement.
+**Large files have not been tested.**
+The largest sample has 40 rows. The app only shares up to 10 sample rows with
+the matcher, but performance on real files has not been measured.
 
 ## Data
 
-**Everything here is synthetic.**
-No client file, no real employee, and no real account number appears in this
-repository. The "bank account" and "national ID" values are random digits that
-only have to look like account numbers so the hiding rule has something to
-hide. Nothing in this project has been run against real payroll data, and it
-should not be.
+**Use sample data only.**
+The files in this project contain made-up employee details and numbers. The app
+has not been tested with real payroll data and should not be used with it.
