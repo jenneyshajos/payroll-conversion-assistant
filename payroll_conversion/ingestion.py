@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import List
 
-from .document_store import DocumentStore, encryption_available
+from .document_store import DocumentStore
 from .models import (
     FileRecord,
     FileState,
@@ -88,10 +88,7 @@ class FileIngestion:
             "ingest_accepted",
             actor,
             file_id,
-            detail=(
-                f"{len(headers)} columns, {rows} rows, "
-                f"at-rest encryption {'on' if encryption_available() else 'off'}"
-            ),
+            detail=f"{len(headers)} columns, {rows} rows",
         )
         return record
 

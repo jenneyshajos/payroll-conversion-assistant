@@ -3,7 +3,9 @@
 A prototype that helps a person match columns in an old payroll file to a new
 payroll template. A person reviews every match before the system releases it.
 
-[![tests](https://img.shields.io/badge/tests-96%20passing-brightgreen)](#running-the-tests)
+[GitHub repository](https://github.com/jenneyshajos/payroll-conversion-assistant)
+
+[![tests](https://img.shields.io/badge/tests-97%20passing-brightgreen)](#running-the-tests)
 [![python](https://img.shields.io/badge/python-3.10%2B-blue)](#prerequisites)
 [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
@@ -38,6 +40,14 @@ A data miner reviews each suggestion and makes the final decision.
 The system does not convert payroll rows or load data into payroll software.
 It prepares a mapping; people make the decisions.
 
+## How it is built
+
+The command-line app and browser workbench use the same Python pipeline. The
+pipeline stores the uploaded file, masks identified bank and ID values in
+samples, suggests column matches locally, and records each person's review.
+Optional AI can suggest matches when configured. The approval check releases
+only matches that a person approved.
+
 ## What it does not do
 
 Scope is bounded on purpose. See [docs/scope.md](docs/scope.md) for the full
@@ -61,7 +71,7 @@ list and the reasoning.
 ### Setup
 
 ```bash
-git clone https://github.com/<your-username>/payroll-conversion-assistant.git
+git clone https://github.com/jenneyshajos/payroll-conversion-assistant.git
 cd payroll-conversion-assistant
 
 python3 -m venv .venv
@@ -145,11 +155,11 @@ the data you plan to send.
 pytest
 ```
 
-The latest checked run passed all 96 tests. The checks cover:
+The latest checked run passed all 97 tests. The checks cover:
 
 | Test file | What it checks |
 |---|---|---|
-| `test_step1_ingestion.py` | Accepts Excel and CSV; clearly refuses unsupported files. |
+| `test_step1_ingestion.py` | Checks file types and confirms `PCA_STORE_KEY` does not encrypt files. |
 | `test_step2_integrity.py` | Checks whether the stored original file has changed. |
 | `test_step3_masking.py` | Checks masking of likely bank-account and ID values. |
 | `test_step4_matching.py` | Checks that every template field gets a suggestion or a “no match found” result. |

@@ -16,9 +16,8 @@ Storage layout under the workspace directory::
             mapping.json       the Mapping Store for this file
             approval.json      the Approval Log entry, if one exists
 
-At-rest encryption is applied when the `cryptography` package is installed and
-a key is configured; otherwise the store falls back to filesystem permissions
-and records that fact on the file record. See `docs/limitations.md`.
+Stored files are not encrypted. Filesystem permissions are the only at-rest
+protection in this prototype. See `docs/limitations.md`.
 """
 
 from __future__ import annotations
@@ -37,22 +36,6 @@ from .models import FileRecord, Sensitivity
 SAMPLE_ROWS = 10
 """NFR-07. Ten rows is the whole sample. It is a constant so the test can
 assert on the same number the matcher uses."""
-
-
-def _file_key() -> Optional[bytes]:
-    """Return the at-rest encryption key, or None if encryption is unavailable."""
-    key = os.environ.get("PCA_STORE_KEY")
-    if not key:
-        return None
-    try:
-        from cryptography.fernet import Fernet  # noqa: F401
-    except ImportError:
-        return None
-    return key.encode("utf-8")
-
-
-def encryption_available() -> bool:
-    return _file_key() is not None
 
 
 class DocumentStore:

@@ -2,9 +2,5 @@
 openpyxl>=3.1,<4          # reading .xlsx client files
 Flask>=3.0,<4             # the browser review workbench
 
-# Optional: at-rest encryption for the Document Store.
-# Encryption is applied only when PCA_STORE_KEY is also set.
-cryptography>=42.0
-
 # Development
 pytest>=8.0

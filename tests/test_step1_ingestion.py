@@ -74,3 +74,20 @@ def test_every_ingested_file_gets_its_own_id(pipeline):
     second = pipeline.ingest(SAMPLES / "clean_payroll.xlsx", USER, "TEST-02")
     assert first.file_id != second.file_id
     assert {f.file_id for f in pipeline.files()} == {first.file_id, second.file_id}
+
+
+def test_store_key_does_not_claim_to_encrypt_files(pipeline, monkeypatch):
+    monkeypatch.setenv("PCA_STORE_KEY", "test-key")
+    source = SAMPLES / "messy_legacy_export.csv"
+
+    record = pipeline.ingest(source, USER, "TEST-01")
+
+    stored = pipeline.store.original_path(record.file_id)
+    assert stored is not None
+    assert stored.read_bytes() == source.read_bytes()
+    accepted = [
+        event
+        for event in pipeline.store.audit.entries()
+        if event["action"] == "ingest_accepted"
+    ]
+    assert "encryption on" not in accepted[-1]["detail"]

@@ -11,7 +11,7 @@ this repository, and none should ever be added.
 
 **Do not upload a real client export to this prototype.** It is a course
 project running on a developer's machine without real authentication, without
-access control, and with encryption off by default.
+access control, or encryption.
 
 ## Never commit
 
@@ -37,9 +37,8 @@ access control, and with encryption off by default.
 - **Identity.** Sign-in is a name field. Anyone with access to the machine can
   type any name. A deployed version needs real authentication and project-level
   access control.
-- **Data at rest.** Encryption is applied only when `PCA_STORE_KEY` is set and
-  `cryptography` is installed. Otherwise files are protected by owner-only
-  filesystem permissions.
+- **Data at rest.** The app does not encrypt stored files. `PCA_STORE_KEY` does
+  not enable encryption; files rely on local filesystem permissions instead.
 - **Data in transit.** The browser workbench binds to `127.0.0.1` over plain
   HTTP. It is not meant to be exposed on a network.
 - **A privileged process.** Permission bits do not stop root. The integrity

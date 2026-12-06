@@ -20,7 +20,6 @@ classifiers = [
 dependencies = ["openpyxl>=3.1,<4", "Flask>=3.0,<4"]
 
 [project.optional-dependencies]
-encryption = ["cryptography>=42.0"]
 dev = ["pytest>=8.0"]
 
 [project.scripts]
