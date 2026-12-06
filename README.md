@@ -158,7 +158,7 @@ pytest
 The latest checked run passed all 97 tests. The checks cover:
 
 | Test file | What it checks |
-|---|---|---|
+| --- | --- |
 | `test_step1_ingestion.py` | Checks file types and confirms `PCA_STORE_KEY` does not encrypt files. |
 | `test_step2_integrity.py` | Checks whether the stored original file has changed. |
 | `test_step3_masking.py` | Checks masking of likely bank-account and ID values. |
