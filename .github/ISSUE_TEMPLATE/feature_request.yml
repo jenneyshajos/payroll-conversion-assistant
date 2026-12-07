@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest something the prototype should do.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [docs/scope.md](https://github.com/jenneyshajos/payroll-conversion-assistant/blob/main/docs/scope.md)
+        first: some features are left out on purpose. Requests to add an override
+        to the Approval Gate will not be accepted.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard or impossible to do today, and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Related requirement or step
+      placeholder: FR-02, NFR-01, Step 4
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

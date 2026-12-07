@@ -1,0 +1,50 @@
+name: Bug report
+description: Something the prototype does that it should not, or does not do that it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. **Use synthetic files only.** Do not attach or
+        paste real client data, personal data, credentials, or keys.
+  - type: checkboxes
+    id: control
+    attributes:
+      label: Does this involve a control?
+      description: These three are read line by line before any change is accepted.
+      options:
+        - label: The Approval Gate (approval.py)
+        - label: The status-change rules (mapping_store.py)
+        - label: The hiding rule for bank and ID numbers (masking.py)
+  - type: input
+    id: file
+    attributes:
+      label: Sample file used
+      description: A file from data/samples/, or describe the synthetic file you made.
+      placeholder: data/samples/messy_legacy_export.csv
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you ran
+      description: The exact commands, or the steps you took in the browser workbench.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include any error message or log entries. Check that they contain no real data.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: macOS 15, Python 3.12, commit abc1234
