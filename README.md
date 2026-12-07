@@ -5,7 +5,7 @@ payroll template. A person reviews every match before the system releases it.
 
 [GitHub repository](https://github.com/jenneyshajos/payroll-conversion-assistant)
 
-[![tests](https://img.shields.io/badge/tests-98%20passing-brightgreen)](#running-the-tests)
+[![tests](https://github.com/jenneyshajos/payroll-conversion-assistant/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/jenneyshajos/payroll-conversion-assistant/actions/workflows/tests.yml)
 [![python](https://img.shields.io/badge/python-3.10%2B-blue)](#prerequisites)
 [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
@@ -42,11 +42,49 @@ It prepares a mapping; people make the decisions.
 
 ## How it is built
 
-The command-line app and browser workbench use the same Python pipeline. The
-pipeline stores the uploaded file, masks identified bank and ID values in
-samples, suggests column matches locally, and records each person's review.
-Optional AI can suggest matches when configured. The approval check releases
-only matches that a person approved.
+The command-line app and the browser workbench are two front ends over one
+Python pipeline. Neither front end holds rules of its own: every refusal comes
+from the pipeline's components, which is why the tests exercise the pipeline
+rather than the screens.
+
+```
+   Command line (cli.py)          Browser workbench (web/app.py)
+            \                              /
+             +------ ConversionPipeline ---+        pipeline.py
+                           |
+   1. File Ingestion  ---> 2. Document Store ---> hiding rule
+      ingestion.py,           document_store.py     masking.py
+      readers.py              (original + hash,
+                               masked samples)
+                           |
+   3. Column Matching Service  <---  optional AI suggester
+      matcher.py, template.py          ai_suggester.py
+                           |
+   4. Mapping Store  (suggested -> approved / rejected, by a person)
+      mapping_store.py
+                           |
+   6. Approval Log and Gate  (releases approved matches only)
+      approval.py
+                           |
+                     mapping.json
+
+   Every component writes to the access log; anything sent to the AI
+   service is written to the outbound log (audit.py).
+```
+
+| Component | File | Responsibility |
+|---|---|---|
+| 1. File Ingestion | `ingestion.py`, `readers.py` | Accepts `.xlsx` and `.csv`, refuses PDF and empty files with a reason, records columns and row count. |
+| 2. Document Store | `document_store.py` | Keeps the original file with a hash for tamper detection, and hands out samples with bank and ID values masked. |
+| Hiding rule | `masking.py` | Decides which values look like account or ID numbers and masks them everywhere they are shown or sent. |
+| 3. Column Matching Service | `matcher.py`, `template.py`, `ai_suggester.py` | Suggests a client column, or "no match found", for every template field. Local by default; AI only when configured. |
+| 4. Mapping Store | `mapping_store.py` | Holds each suggestion and enforces that only a person can approve or reject it. |
+| 5. Human Review Workbench | `cli.py`, `web/` | The screens a data miner uses to review, correct, approve, or reject. |
+| 6. Approval Log and Gate | `approval.py` | Refuses approval while any match is undecided, records who approved, and refuses release without that approval. No override. |
+| Logs | `audit.py` | The access log (every read, write, and refusal) and the outbound log (everything sent to an external service). |
+
+Shared data structures are in `models.py`. The target template's fields are in
+[data/templates/epiuse_payroll_template.json](data/templates/epiuse_payroll_template.json).
 
 ## What it does not do
 
@@ -75,10 +113,30 @@ git clone https://github.com/jenneyshajos/payroll-conversion-assistant.git
 cd payroll-conversion-assistant
 
 python3 -m venv .venv
-source .venv/bin/activate          # macOS or Linux
-.venv\Scripts\activate             # Windows
+```
 
+Activate the environment. Run only the line for your system:
+
+```bash
+source .venv/bin/activate          # macOS or Linux
+```
+
+```powershell
+.venv\Scripts\activate             # Windows
+```
+
+Then install the dependencies:
+
+```bash
 pip install -r requirements.txt
+```
+
+Optionally, install the project itself to get a `payroll-conversion` command.
+It is the same as `python -m payroll_conversion`:
+
+```bash
+pip install -e .
+payroll-conversion --user you@epiuse.com demo
 ```
 
 ### See the whole thing in one command
@@ -118,11 +176,22 @@ Then open <http://127.0.0.1:5000>. Enter any email address to use the demo,
 upload a file from `data/samples/`, and review the suggestions. This is not a
 real sign-in; the app does not verify your identity.
 
+**Files.** Upload a file and see every file in the workspace with its review
+progress.
+
+![The files screen](docs/images/01-files.png)
+
+**Review.** The review screen shows a small sample of the file. Values
+identified as bank account or government ID numbers are masked. The approve
+button stays disabled until every suggestion has a decision.
+
 ![The review screen](docs/images/02-review.png)
 
-The review screen shows a small sample of the file. Values identified as bank
-account or government ID numbers are masked. The approve button stays disabled
-until every suggestion has a decision.
+**Logs.** The access log lists every read, write, and refusal, newest first.
+The outbound log lists anything sent to an external AI service; it is empty
+unless AI suggestions are turned on.
+
+![The logs screen](docs/images/03-logs.png)
 
 ## Configuration
 
@@ -131,11 +200,16 @@ until every suggestion has a decision.
 | `PCA_AI_API_KEY` | unset | Turns on optional AI suggestions. Without it, matching stays local. |
 | `PCA_AI_BASE_URL` | `https://api.openai.com/v1` | HTTPS address of the AI service. |
 | `PCA_AI_MODEL` | `gpt-4o-mini` | Name of the AI model to use. |
-| `PCA_SECRET_KEY` | random each run | Protects the browser session cookie. It does not verify a user's identity. |
-| `PCA_STORE_KEY` | unset | **Does not currently encrypt files. Do not rely on this setting for protection.** |
+| `PCA_SECRET_KEY` | random each run | Protects the browser session cookie. It does not verify a user's identity. Because it changes each run by default, restarting the app signs everyone out. |
 
 `--workspace` chooses where stored files, mappings, and logs live. It defaults
-to `.workspace/` in the current directory, which is git-ignored.
+to `.workspace/` in the current directory, which is git-ignored, so a fresh
+clone always starts with an empty workspace. To start over, delete that folder
+or pass a new `--workspace` path.
+
+Earlier versions read a `PCA_STORE_KEY` variable for file encryption. The app
+now ignores it, and **stored files are not encrypted**. A test confirms that
+setting it does not make the app claim otherwise.
 
 To turn on AI suggestions, set `PCA_AI_API_KEY` before starting the app. You may
 also choose another compatible service with `PCA_AI_BASE_URL` and
@@ -187,11 +261,20 @@ or employee data. The account and ID numbers are fake.
 ## Project files
 
 ```
-payroll_conversion/   The application
-tests/                Automated checks
-data/samples/         Made-up payroll examples
-data/templates/       The payroll fields used for matching
-docs/                 Project scope, test evidence, and limitations
+payroll_conversion/        The application (pipeline, CLI, and web/ workbench)
+tests/                     Automated checks, one file per implementation step
+data/samples/              Made-up payroll examples
+data/templates/            The payroll fields used for matching
+docs/                      Project scope, test evidence, limitations, screenshots
+scripts/make_samples.py    Regenerates the sample files
+.github/workflows/         CI: tests and demo on Python 3.10, 3.11, and 3.12
+.github/ISSUE_TEMPLATE/    Bug report and feature request forms
+pyproject.toml             Package metadata and pytest settings
+requirements.txt           Runtime and test dependencies
+CHANGELOG.md               Notable changes by version
+CONTRIBUTING.md            How to propose a change
+CODE_OF_CONDUCT.md         Expected behavior in this project
+SECURITY.md                Data handling and how to report a problem
 ```
 
 ## Known limitations
@@ -228,6 +311,9 @@ Full detail in [docs/limitations.md](docs/limitations.md).
 See [CONTRIBUTING.md](CONTRIBUTING.md). The short version: the Approval Gate,
 the status-change logic, and the hiding rule are read line by line before any
 change to them is accepted, and no change to them is merged without a test.
+Issues and pull requests use the templates in [.github/](.github/), and everyone
+taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Notable changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Security and privacy
 
