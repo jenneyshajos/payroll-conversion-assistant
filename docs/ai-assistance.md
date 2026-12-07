@@ -4,7 +4,9 @@ This page explains where AI tools helped, what I changed or rejected, and what
 still needs checking.
 
 Claude and Gemini helped with Assignments 1 and 2. Claude also helped build the
-prototype. AI-generated code and writing were treated as drafts and reviewed
+prototype, GitHub Copilot helped edit and refine the program, and Claude Code
+helped prepare the repository and check the final
+report. AI-generated code and writing were treated as drafts and reviewed
 before use.
 
 ## Where AI helped
@@ -16,6 +18,10 @@ before use.
 | Tests | Suggested test cases. | Reviewed them and replaced checks that did not prove the behavior they claimed to test. |
 | Browser review | Drafted parts of the review screen. | Kept the layout and showed the reason and masked sample beside each suggestion. |
 | Documentation | Suggested a structure for the README and supporting pages. | Rewrote the limitations to describe what the prototype really does. |
+| Editing and refining the program | GitHub Copilot suggested edits and refinements to the program code. | Reviewed each suggestion and kept only the changes that passed the tests. |
+| Screenshots | Claude Code checked the screenshots in `docs/images/` against the current program and made new ones from the running app. | Compared the new screenshots with the current pages before replacing the old ones. |
+| Repository files | Claude Code drafted the README architecture section, setup steps for macOS and Windows, the code of conduct, the changelog, and the issue and pull request templates. | Reviewed each file before committing it. |
+| Final report | Claude Code compared the final project report with the code and listed statements that did not match what the program does. | Decided which corrections to make and edited the report myself. |
 
 ## What I rejected or changed
 
