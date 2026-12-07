@@ -1,9 +1,9 @@
 # Validation evidence
 
-The test suite was run on 6 December 2026. All 97 tests passed.
+The test suite was run on 6 December 2026. All 98 tests passed.
 
 ```
-97 passed
+98 passed
 ```
 
 The tests cover file upload, privacy checks, matching, human review, approval,
@@ -13,7 +13,7 @@ and release.
 |---|---|---|---|
 | File upload | `test_step1_ingestion.py` | 9 | passed |
 | Original-file check | `test_step2_integrity.py` | 6 | passed |
-| Masking | `test_step3_masking.py` | 26 | passed |
+| Masking | `test_step3_masking.py` | 27 | passed |
 | Column matching | `test_step4_matching.py` | 13 | passed |
 | Human review | `test_step5_workbench.py` | 9 | passed |
 | Approval | `test_step6_gate.py` | 10 | passed |

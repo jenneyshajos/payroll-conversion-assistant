@@ -18,7 +18,7 @@ from payroll_conversion.masking import (
     looks_sensitive,
     mask_value,
 )
-from payroll_conversion.models import Sensitivity
+from payroll_conversion.models import Sensitivity, new_id
 
 
 @pytest.mark.parametrize(
@@ -118,3 +118,13 @@ def test_the_unnamed_account_column_is_hidden_end_to_end(pipeline):
 def test_the_guard_catches_an_unmasked_value_in_free_text():
     assert contains_unmasked_secret("account 491820374651 on file") is True
     assert contains_unmasked_secret("account ********4651 on file") is False
+
+
+def test_generated_ids_are_not_mistaken_for_sensitive_numbers(monkeypatch):
+    class NumericUUID:
+        hex = "123456789012"
+
+    monkeypatch.setattr("payroll_conversion.models.uuid.uuid4", lambda: NumericUUID())
+
+    assert not contains_unmasked_secret(new_id("file"))
+    assert not contains_unmasked_secret(new_id("match"))

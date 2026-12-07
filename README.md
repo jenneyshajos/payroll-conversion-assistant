@@ -5,7 +5,7 @@ payroll template. A person reviews every match before the system releases it.
 
 [GitHub repository](https://github.com/jenneyshajos/payroll-conversion-assistant)
 
-[![tests](https://img.shields.io/badge/tests-97%20passing-brightgreen)](#running-the-tests)
+[![tests](https://img.shields.io/badge/tests-98%20passing-brightgreen)](#running-the-tests)
 [![python](https://img.shields.io/badge/python-3.10%2B-blue)](#prerequisites)
 [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
@@ -155,7 +155,7 @@ the data you plan to send.
 pytest
 ```
 
-The latest checked run passed all 97 tests. The checks cover:
+The latest checked run passed all 98 tests. The checks cover:
 
 | Test file | What it checks |
 | --- | --- |

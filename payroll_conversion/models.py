@@ -20,7 +20,7 @@ def utc_now() -> str:
 
 
 def new_id(prefix: str) -> str:
-    return f"{prefix}-{uuid.uuid4().hex[:12]}"
+    return f"{prefix}-x{uuid.uuid4().hex[:12]}"
 
 
 class FileState(str, Enum):

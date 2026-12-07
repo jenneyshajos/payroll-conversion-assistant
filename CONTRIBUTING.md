@@ -12,7 +12,7 @@ pip install -r requirements.txt
 pytest
 ```
 
-All 97 tests should pass before you change anything. If they do not, say so in
+All 98 tests should pass before you change anything. If they do not, say so in
 your issue rather than working around it.
 
 ## The three places that get read line by line
