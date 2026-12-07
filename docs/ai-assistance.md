@@ -75,6 +75,6 @@ uploaded files are stored, is excluded from Git.
 ## What remains uncertain
 
 The matcher has only been tested with made-up files created for this project.
-Real payroll files may use unfamiliar column names. We do not know how accurate
+Real payroll files may use unfamiliar column names. I do not know how accurate
 the suggestions would be on real client files, and this prototype should not be
 tested with them.
